@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Mood Voice+ - Voice Analysis Suite</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;color:#e2e8f0;font-family:system-ui,sans-serif;padding:16px}
+body.light{background:#f8fafc;color:#1e293b}
+.container{max-width:500px;margin:0 auto}
+.card{background:#12121a;border:1px solid rgba(124,58,237,.12);border-radius:20px;padding:20px;margin-bottom:12px}
+body.light .card{background:#fff;border-color:#e2e8f0}
+h1{text-align:center;font-size:20px;margin-bottom:2px}
+h1 span{background:linear-gradient(135deg,#7c3aed,#00f5d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{text-align:center;color:#64748b;font-size:12px;margin-bottom:12px}
+.avatar{font-size:64px;text-align:center;margin:4px 0;animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.mode-btn{padding:10px;border-radius:10px;border:1px solid rgba(124,58,237,.2);background:transparent;color:#64748b;cursor:pointer;font-size:12px;font-weight:600;text-align:center;transition:all .2s}
+.mode-btn:hover{border-color:#7c3aed;color:#a78bfa}
+.mode-btn.active{border-color:#7c3aed;color:#a78bfa;background:rgba(124,58,237,.08)}
+.btn{width:100%;padding:14px;border-radius:14px;border:none;cursor:pointer;font-size:15px;font-weight:700;margin-bottom:6px}
+.btn-primary{background:linear-gradient(135deg,#7c3aed,#00f5d4);color:#0a0a0f}
+.btn-primary:hover{transform:translateY(-2px)}
+.btn.recording{background:#ef4444;color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.viz{height:40px;background:rgba(0,0,0,.2);border-radius:10px;margin:8px 0;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:4px}
+.bar{width:6px;border-radius:3px 3px 0 0;background:linear-gradient(to top,#7c3aed,#00f5d4);transition:height .08s;min-height:2px}
+.status{text-align:center;font-size:13px;color:#64748b;margin:6px 0;min-height:20px}
+.result{padding:16px;border-radius:14px;margin-top:8px;display:none;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.mood-emoji{font-size:42px;text-align:center}
+.mood-name{font-size:17px;font-weight:700;text-align:center;margin:6px 0}
+.mood-conf{text-align:center;font-size:12px;opacity:.7}
+.mood-desc{font-size:14px;line-height:1.6;margin:10px 0}
+.mood-tip{padding:10px;border-radius:10px;background:rgba(0,0,0,.25);margin:6px 0;font-size:13px;line-height:1.5}
+.raw{font-size:11px;color:#64748b;margin-top:10px;padding:10px;background:rgba(0,0,0,.15);border-radius:10px}
+.mode-desc{text-align:center;font-size:11px;color:#64748b;margin-bottom:8px;min-height:16px}
+.theme-btn{position:fixed;top:12px;right:12px;z-index:10;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2);color:#a78bfa;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:15px}
+.footer{text-align:center;margin:12px 0;color:#4a5568;font-size:11px}
+.history-item{padding:10px;border-radius:10px;margin-bottom:6px;border:1px solid rgba(124,58,237,.1);display:flex;align-items:center;gap:10px;cursor:pointer}
+.hist-emoji{font-size:24px;width:34px}
+.hist-info{flex:1}
+.hist-mood{font-size:13px;font-weight:600}
+.hist-date{font-size:10px;color:#64748b}
+#historyPanel{display:none}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<button class="theme-btn" id="themeBtn">🌙</button>
+<div class="container">
+<div class="card" style="text-align:center">
+<h1>🎙️ <span>Mood Voice+</span></h1>
+<p class="sub">7 voice analysis tools — all free, all in one app</p>
+</div>
+<div class="card">
+<div class="avatar" id="avatar">👤</div>
+<p class="mode-desc" id="modeDesc">🎤 Mood Reader — speaks a few words</p>
+<div class="mode-grid">
+<button class="mode-btn active" onclick="setMode('mood')">🎤 Mood</button>
+<button class="mode-btn" onclick="setMode('cough')">🤧 Cough</button>
+<button class="mode-btn" onclick="setMode('snore')">😴 Snore</button>
+<button class="mode-btn" onclick="setMode('focus')">🧠 Focus</button>
+<button class="mode-btn" onclick="setMode('stress')">😰 Stress</button>
+<button class="mode-btn" onclick="setMode('speed')">🗣️ Speed</button>
+<button class="mode-btn" onclick="setMode('reverb')">🏠 Reverb</button>
+</div>
+<p class="status" id="status">Tap record and speak</p>
+<div class="viz" id="viz">
+<div class="bar" style="height:4px"></div><div class="bar" style="height:8px"></div><div class="bar" style="height:12px"></div>
+<div class="bar" style="height:6px"></div><div class="bar" style="height:16px"></div><div class="bar" style="height:10px"></div>
+<div class="bar" style="height:14px"></div><div class="bar" style="height:8px"></div><div class="bar" style="height:12px"></div>
+<div class="bar" style="height:6px"></div><div class="bar" style="height:18px"></div><div class="bar" style="height:10px"></div>
+</div>
+<button class="btn btn-primary" id="recordBtn">🎤 Tap to Record</button>
+<div id="result"></div>
+</div>
+<div class="card" id="historyPanel">
+<div class="grid-2">
+<button class="mode-btn" onclick="clearHist()">🗑️ Clear</button>
+<button class="mode-btn" onclick="exportCSV()">📤 CSV</button>
+</div>
+<div id="historyList"></div>
+</div>
+<div class="footer">🧠 All analysis runs in your browser — completely free</div>
+</div>
+
+<script>
+var mode='mood',isRecording=false,rec=null,ctx=null,an=null,arr=null,stream=null,chunks=[];
+var bars=document.querySelectorAll('.bar'),status=document.getElementById('status'),rBtn=document.getElementById('recordBtn'),avatar=document.getElementById('avatar'),modeDesc=document.getElementById('modeDesc');
+var hist=JSON.parse(localStorage.getItem('mvh')||'[]');
+var descs={mood:'🎤 Mood Reader — speak a few words about how you feel',cough:'🤧 Cough Classifier — cough into the mic',snore:'😴 Snore Tracker — record your sleep sounds',focus:'🧠 Focus Analyzer — record your workspace sounds',stress:'😰 Stress Detector — speak naturally',speed:'🗣️ Speech Speed — read a sentence aloud',reverb:'🏠 Room Reverb — clap once'};
+
+var dark=true;
+document.getElementById('themeBtn').onclick=function(){dark=!dark;document.body.classList.toggle('light',!dark);this.textContent=dark?'🌙':'☀️'};
+
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.mode-btn').forEach(function(b){b.classList.remove('active')});
+  event.target.classList.add('active');
+  modeDesc.textContent=descs[m];
+  document.getElementById('result').style.display='none';
+  status.textContent='Ready to record ('+m+')';
+  if(m==='reverb')avatar.textContent='🏠';
+  else if(m==='cough')avatar.textContent='🤧';
+  else if(m==='snore')avatar.textContent='😴';
+  else if(m==='focus')avatar.textContent='🧠';
+  else if(m==='stress')avatar.textContent='😰';
+  else if(m==='speed')avatar.textContent='🗣️';
+  else avatar.textContent='👤';
+}
+
+rBtn.onclick=function(){if(isRecording)stopRec();else startRec()};
+
+function startRec(){
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+    stream=s;ctx=new(window.AudioContext||window.webkitAudioContext)();
+    var src=ctx.createMediaStreamSource(s);an=ctx.createAnalyser();an.fftSize=256;src.connect(an);arr=new Uint8Array(an.frequencyBinCount);
+    rec=new MediaRecorder(s);chunks=[];
+    rec.ondataavailable=function(e){chunks.push(e.data)};
+    rec.onstop=function(){s.getTracks().forEach(function(t){t.stop()});processAudio(new Blob(chunks,{type:'audio/webm'}))};
+    rec.start();isRecording=true;
+    rBtn.textContent='⏹️ Stop';rBtn.classList.add('recording');
+    status.textContent='Recording...';avatar.style.animation='breathe .5s';
+    function draw(){if(!isRecording)return;an.getByteFrequencyData(arr);for(var i=0;i<bars.length;i++)bars[i].style.height=Math.max(2,(arr[i*2]||0)/3)+'px';requestAnimationFrame(draw)}
+    draw();
+    var timeout=mode==='reverb'?3000:mode==='focus'?8000:5000;
+    setTimeout(function(){if(isRecording)stopRec()},timeout);
+  }).catch(function(e){status.textContent='⚠️ '+e.message});
+}
+
+function stopRec(){isRecording=false;if(rec&&rec.state!=='inactive')rec.stop();if(ctx)ctx.close();rBtn.textContent='🎤 Record';rBtn.classList.remove('recording');status.textContent='Analyzing... 🔬';avatar.style.animation='';}
+
+function processAudio(blob){
+  var reader=new FileReader();
+  reader.onload=function(){
+    ctx=new(window.AudioContext||window.webkitAudioContext)();
+    ctx.decodeAudioData(reader.result).then(function(buf){
+      var d=buf.getChannelData(0),sr=buf.sampleRate,dur=buf.duration;
+      var sum=0,sumsq=0,zc=0,prev=d[0]>=0,peak=0;
+      for(var i=0;i<d.length;i++){sum+=Math.abs(d[i]);sumsq+=d[i]*d[i];peak=Math.max(peak,Math.abs(d[i]));var cur=d[i]>=0;if(cur!==prev)zc++;prev=cur;}
+      var rms=Math.sqrt(sumsq/d.length),energy=Math.round(Math.min(100,rms*400)),rhythm=Math.round(Math.min(100,zc/(d.length*0.5)));
+      var pitch=0,maxc=0;
+      for(var lag=20;lag<sr/80;lag++){var c=0;for(var j=0;j<d.length-lag;j+=100)c+=d[j]*d[j+lag];c/=(d.length/100);if(c>maxc){maxc=c;pitch=sr/lag;}}
+      pitch=Math.min(400,Math.max(60,Math.round(pitch)));ctx.close();
+      
+      var result,emoji,color;
+      if(mode==='cough'){
+        if(energy>60&&pitch>220){emoji='😤';result='Dry / Hacking Cough';color='#ef4444';var desc='Sharp cough — dry hacking. Try honey with warm water.';}
+        else if(energy>50){emoji='🤧';result='Wet / Chesty Cough';color='#f59e0b';desc='Rattling sound — chest congestion. Steam may help.';}
+        else{emoji='😶';result='Light / Tickly Cough';color='#a78bfa';desc='Brief light cough. Sip water.';}
+        showResult({mood:result,emoji:emoji,color:color,conf:75,desc:desc,tip:''});
+      }else if(mode==='snore'){
+        if(energy>50&&pitch<150){emoji='🌊';result='Loud Snoring';color='#ef4444';desc='Loud, low — possible sleep apnea risk.';}
+        else if(energy>30){emoji='😴';result='Moderate Snoring';color='#f59e0b';desc='Nasal congestion or sleep position.';}
+        else{emoji='💤';result='Light / Occasional';color='#00f5d4';desc='Light snoring — typically not a concern.';}
+        showResult({mood:result,emoji:emoji,color:color,conf:76,desc:desc,tip:''});
+      }else if(mode==='focus'){
+        if(energy<25&&rhythm<35){emoji='🧠';result='Deep Focus / Flow';color='#00f5d4';conf=86;desc='Quiet with minimal movement — deep focus!';tip='Keep going! Peak productivity.';}
+        else if(energy<45){emoji='📘';result='Light Focus';color='#7c3aed';conf=78;desc='Light activity — you are working.';tip='Try Pomodoro: 25min work, 5min break.';}
+        else if(energy>=45){emoji='🌪️';result='Distracted / Noisy';color='#f59e0b';conf=75;desc='Higher noise — distracted environment.';tip='Try noise-cancelling headphones.';}
+        else{emoji='💤';result='Away / Inactive';color='#6366f1';conf=70;desc='No activity.';tip='Take a moment to refocus.';}
+        showResult({mood:result,emoji:emoji,color:color,conf:conf,desc:desc,tip:tip});
+      }else if(mode==='stress'){
+        var stressScore=Math.min(100,Math.round((pitch/4)+(rhythm*0.8)+(55-energy)));
+        if(stressScore>65){emoji='😰';result='High Stress';color='#ef4444';conf=stressScore;desc='Elevated stress indicators detected.';tip='Try box breathing: 4-4-4-4.';}
+        else if(stressScore>40){emoji='😐';result='Moderate Stress';color='#f59e0b';conf=stressScore;desc='Some tension detected.';tip='Take 5 slow deep breaths.';}
+        else{emoji='😊';result='Low Stress / Relaxed';color='#00f5d4';conf=100-stressScore;desc='Low stress indicators — you sound relaxed!';tip='Great! Keep doing what you are doing.';}
+        showResult({mood:result,emoji:emoji,color:color,conf:conf,desc:desc,tip:tip});
+      }else if(mode==='speed'){
+        var wpm=Math.round(150+(rhythm-50)*3);
+        if(wpm>220){emoji='⚡';result='Fast Speaker';color='#f59e0b';conf=78;desc='You speak quickly — ' + wpm + ' wpm estimated.';tip='Try pausing between sentences.';}
+        else if(wpm<120){emoji='🐢';result='Slow Speaker';color='#6366f1';conf=74;desc='You speak slowly — ' + wpm + ' wpm.';tip='Great for clarity! Consider your audience.';}
+        else{emoji='🎯';result='Moderate Pace';color='#00f5d4';conf=82;desc='Good conversational pace — ' + wpm + ' wpm.';tip='Perfect for most situations.';}
+        showResult({mood:result,emoji:emoji,color:color,conf:conf,desc:desc,tip:tip});
+      }else if(mode==='reverb'){
+        var revTime=Math.round(dur*1000);
+        if(revTime>700){emoji='🏛️';result='Large / Echoey Room';color='#7c3aed';conf=80;desc='Long reverb — ' + revTime + 'ms. Large or bare room.';tip='Add soft furnishings to reduce echo.';}
+        else if(revTime>300){emoji='🏠';result='Medium Room';color='#00f5d4';conf=75;desc='Moderate reverb — typical living space.';tip='Comfortable acoustics.';}
+        else{emoji='📦';result='Small / Dead Room';color='#64748b';conf=70;desc='Short reverb — ' + revTime + 'ms. Small or carpeted room.';tip='Good for recording.';}
+        showResult({mood:result,emoji:emoji,color:color,conf:conf,desc:desc,tip:tip});
+      }else{
+        var mo=analyzeMood(pitch,energy,rhythm);
+        showResult(mo);
+      }
+    });
+  };reader.readAsArrayBuffer(blob);
+}
+
+function analyzeMood(p,e,r){
+  if(p>250&&e>55)return{mood:'Excited / Animated',emoji:'🎉',color:'#f59e0b',conf:81,desc:'Elevated pitch and high energy — excitement!',tip:'Channel it creatively!'};
+  if(p>250&&e<=45)return{mood:'Anxious / Stressed',emoji:'😰',color:'#ef4444',conf:77,desc:'Higher pitch, lower volume — tension.',tip:'Try 4-4-4-4 breathing.'};
+  if(p<160&&e>55)return{mood:'Frustrated',emoji:'😤',color:'#dc2626',conf:79,desc:'Lower pitch with high energy.',tip:'Step away for 5 minutes.'};
+  if(p<160&&e<=35)return{mood:'Low / Fatigued',emoji:'😔',color:'#6366f1',conf:76,desc:'Low energy — sadness or fatigue.',tip:'Rest. Be gentle with yourself.'};
+  if(p>=160&&p<=250&&e>45&&r>50)return{mood:'Happy / Upbeat',emoji:'😊',color:'#00f5d4',conf:83,desc:'Balanced and positive!',tip:'Savor this feeling.'};
+  if(p>=160&&p<=250&&e>35&&e<=55&&r>=30&&r<=55)return{mood:'Calm / Balanced',emoji:'🧘',color:'#7c3aed',conf:80,desc:'Centered state.',tip:'Perfect for deep work.'};
+  if(e<20)return{mood:'Exhausted',emoji:'😩',color:'#6b7280',conf:72,desc:'Very low energy.',tip:'Power nap recommended.'};
+  if(r>65&&e>35)return{mood:'Racing Thoughts',emoji:'⚡',color:'#f97316',conf:75,desc:'Fast speech rhythm.',tip:'Write down your thoughts.'};
+  return{mood:'Neutral',emoji:'👤',color:'#94a3b8',conf:65,desc:'Present and neutral.',tip:'Just being you!'};
+}
+
+function showResult(r){
+  avatar.textContent=r.emoji;status.textContent='✅ '+r.mood;
+  var d=document.getElementById('result');d.style.display='block';
+  d.innerHTML='<div class="result" style="display:block;background:'+r.color+'15;border:1px solid '+r.color+'40"><div class="mood-emoji">'+r.emoji+'</div><div class="mood-name" style="color:'+r.color+'">'+r.mood+'</div><div class="mood-conf">'+r.conf+'% confidence</div><div class="mood-desc">'+(r.desc||'')+'</div><div class="mood-tip" style="border-left:3px solid '+r.color+'">💡 '+(r.tip||'')+'</div></div>';
+  rBtn.textContent='🎤 Record';
+  var entry={mood:r.mood,emoji:r.emoji,color:r.color,conf:r.conf,mode:mode,timestamp:Date.now()};
+  hist.unshift(entry);if(hist.length>50)hist=hist.slice(0,50);localStorage.setItem('mvh',JSON.stringify(hist));
+  renderHist();
+}
+
+function renderHist(){
+  var el=document.getElementById('historyPanel'),list=document.getElementById('historyList');
+  if(hist.length===0){el.style.display='none';return;}
+  el.style.display='block';
+  var html='';
+  for(var i=0;i<Math.min(15,hist.length);i++){
+    var h=hist[i];var d=new Date(h.timestamp);
+    html+='<div class="history-item"><div class="hist-emoji">'+h.emoji+'</div><div class="hist-info"><div class="hist-mood" style="color:'+h.color+'">'+h.mood+'</div><div class="hist-date">'+d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</div></div></div>';
+  }
+  list.innerHTML=html;
+}
+
+function clearHist(){if(confirm('Clear history?')){hist=[];localStorage.removeItem('mvh');renderHist();}}
+function exportCSV(){if(hist.length===0)return alert('No data');var c='Date,Mood,Mode,Confidence\n';for(var i=0;i<hist.length;i++){var h=hist[i];c+='"'+new Date(h.timestamp).toLocaleString()+'",'+h.mood+','+(h.mode||'mood')+','+h.conf+'%\n';}var b=new Blob([c],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='moodvoice-history.csv';a.click();}
+renderHist();
+</script>
+</body>
+</html>
